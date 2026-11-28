@@ -78,23 +78,41 @@
 		banner.style.display = 'block'
 	}
 
-	function handleAction(action, app) {
+	function showAppError(appName, message) {
+		const appEl = document.querySelector(`[data-app="${appName}"]`)
+		const notice = appEl.querySelector('.app-error') || document.createElement('p')
+		notice.className = 'app-error'
+		notice.setAttribute('role', 'alert')
+		notice.textContent = message || 'The action failed. Please try again while online.'
+		appEl.appendChild(notice)
+	}
+
+	async function handleAction(action, app) {
 		if (!latestVersions[app]) {
 			return
 		}
 
+		if (!navigator.serviceWorker) {
+			showAppError(app, 'This browser does not support installing apps.')
+			return
+		}
+
+		const registration = await navigator.serviceWorker.ready
+		const port = registration.active
+		if (!port) {
+			showAppError(app, 'Apps are not ready yet. Reload this page and try again.')
+			return
+		}
+
 		const btn = document.querySelector(`[data-app="${app}"] .app-btn`)
+		const previousError = document.querySelector(`[data-app="${app}"] .app-error`)
+		if (previousError) {
+			previousError.remove()
+		}
 
 		if (action === 'install') {
 			btn.disabled = true
 			btn.textContent = 'Installing...'
-
-			const port = navigator.serviceWorker.controller
-			if (!port) {
-				btn.disabled = false
-				btn.textContent = 'Install'
-				return
-			}
 
 			const messageChannel = new MessageChannel()
 			messageChannel.port1.onmessage = event => {
@@ -108,6 +126,7 @@
 							`Failed to install ${event.data.appName}:`,
 							event.data.error
 						)
+						showAppError(app, event.data.error)
 					}
 				}
 			}
@@ -126,13 +145,6 @@
 			btn.disabled = true
 			btn.textContent = 'Uninstalling...'
 
-			const port = navigator.serviceWorker.controller
-			if (!port) {
-				btn.disabled = false
-				btn.textContent = 'Uninstall'
-				return
-			}
-
 			const messageChannel = new MessageChannel()
 			messageChannel.port1.onmessage = event => {
 				if (event.data) {
@@ -145,6 +157,7 @@
 							`Failed to uninstall ${event.data.appName}:`,
 							event.data.error
 						)
+						showAppError(app, event.data.error)
 					}
 				}
 			}
@@ -165,13 +178,6 @@
 			btn.disabled = true
 			btn.textContent = 'Updating...'
 
-			const port = navigator.serviceWorker.controller
-			if (!port) {
-				btn.disabled = false
-				btn.textContent = 'Update'
-				return
-			}
-
 			const messageChannel = new MessageChannel()
 			messageChannel.port1.onmessage = event => {
 				if (event.data) {
@@ -184,6 +190,7 @@
 							`Failed to update ${event.data.appName}:`,
 							event.data.error
 						)
+						showAppError(app, event.data.error)
 					}
 				}
 			}

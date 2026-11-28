@@ -1,4 +1,5 @@
 const APPS_CACHE_NAME = 'apps-cache-v1'
+const APP_CACHE_PREFIX = 'apps-cache-v2-'
 
 const APP_METADATA_STORE = 'appMetadata'
 const APP_INDEX_STORE = 'appIndex'
@@ -35,7 +36,7 @@ async function getInstalledApps() {
 			req.onsuccess = () => resolve(req.result)
 			req.onerror = () => reject(req.error)
 		})
-		await db.close()
+		db.close()
 		return all.reduce((acc, app) => {
 			if (app && app.version) {
 				acc[app.appName] = app.version
@@ -52,13 +53,13 @@ async function clearInstalledVersion(appName) {
 	try {
 		const db = await openMetadataDB()
 		const tx = db.transaction(APP_METADATA_STORE, 'readwrite')
-		const store = tx.objectStore(APP_METADATA_STORE)
 		await new Promise((resolve, reject) => {
-			const req = store.delete(appName)
-			req.onsuccess = () => resolve()
-			req.onerror = () => reject(req.error)
+			tx.oncomplete = () => resolve()
+			tx.onerror = () => reject(tx.error)
+			tx.onabort = () => reject(tx.error)
+			tx.objectStore(APP_METADATA_STORE).delete(appName)
 		})
-		await db.close()
+		db.close()
 		return true
 	} catch (error) {
 		console.error(`Failed to clear ${appName}:`, error)
@@ -66,9 +67,9 @@ async function clearInstalledVersion(appName) {
 	}
 }
 
-self.addEventListener('message', async function (event) {
+self.addEventListener('message', function (event) {
 	if (event.data && event.data.type === 'CHECK_VERSIONS') {
-		fetch('/apps/versions.json')
+		event.waitUntil(fetch('/apps/versions.json')
 			.then(response => response.json())
 			.then(async versions => {
 				const installedApps = await getInstalledApps()
@@ -93,12 +94,13 @@ self.addEventListener('message', async function (event) {
 			})
 			.catch(error => {
 				console.error('Failed to fetch versions:', error)
-			})
+			}))
 	}
 
 	if (event.data && event.data.type === 'GET_INSTALLED_APPS') {
-		const installedApps = await getInstalledApps()
-		event.ports[0].postMessage({ type: 'INSTALLED_APPS', apps: installedApps })
+		event.waitUntil(getInstalledApps().then(apps => {
+			event.ports[0].postMessage({ type: 'INSTALLED_APPS', apps })
+		}))
 		return
 	}
 
@@ -196,111 +198,102 @@ self.addEventListener('message', async function (event) {
 })
 
 async function installAndStore(appName, version) {
-	try {
-		const db = await openMetadataDB()
-		const tx = db.transaction(APP_METADATA_STORE, 'readwrite')
-		const store = tx.objectStore(APP_METADATA_STORE)
+	const appUrl = new URL(`/apps/${appName}/`, self.location.origin)
+	const response = await fetch(new URL('offline.json', appUrl), {
+		cache: 'reload'
+	})
+	if (!response.ok) {
+		throw new Error(`Failed to load offline files for ${appName}: ${response.status}`)
+	}
 
+	const { files } = await response.json()
+	const requests = files.map(file => new Request(new URL(file, appUrl), {
+		cache: 'reload'
+	}))
+	const cache = await caches.open(APP_CACHE_PREFIX + appName)
+	// addAll commits the complete download together, preserving an existing install on failure.
+	await cache.addAll(requests)
+	await storeInstalledVersion(appName, version)
+	console.log(`Installed ${appName} ${version}`)
+	return true
+}
+
+async function updateApp(appName, newVersion, oldVersion) {
+	const success = await installAndStore(appName, newVersion)
+	if (success) {
+		console.log(`Updated ${appName} from ${oldVersion} to ${newVersion}`)
+	}
+	return success
+}
+
+async function storeInstalledVersion(appName, version) {
+	const db = await openMetadataDB()
+	try {
+		const tx = db.transaction(APP_METADATA_STORE, 'readwrite')
 		await new Promise((resolve, reject) => {
-			const req = store.put({
+			tx.oncomplete = () => resolve()
+			tx.onerror = () => reject(tx.error)
+			tx.onabort = () => reject(tx.error)
+			tx.objectStore(APP_METADATA_STORE).put({
 				appName,
 				version,
 				installedAt: new Date().toISOString()
 			})
-			req.onsuccess = () => resolve()
-			req.onerror = () => reject(req.error)
 		})
-
-		const cache = await caches.open(APPS_CACHE_NAME)
-		const appUrl = `/apps/${appName}/index.html`
-		const response = await fetch(appUrl)
-
-		if (!response || response.status !== 200) {
-			await store.delete(appName)
-			return false
-		}
-
-		await cache.put(appUrl, response.clone())
-		await db.close()
-		console.log(`Installed ${appName} ${version}`)
-		return true
-	} catch (error) {
-		console.error(`Failed to install ${appName}:`, error)
-		return false
-	}
-}
-
-async function updateApp(appName, newVersion, oldVersion) {
-	try {
-		const cache = await caches.open(APPS_CACHE_NAME)
-		const appUrl = `/apps/${appName}/index.html`
-
-		const keys = await cache.keys()
-		keys
-			.filter(key => key.url.includes(appName))
-			.forEach(key => cache.delete(key))
-
-		const response = await fetch(appUrl)
-		if (!response || response.status !== 200) {
-			return false
-		}
-
-		await cache.put(appUrl, response.clone())
-
-		const db = await openMetadataDB()
-		const tx = db.transaction(APP_METADATA_STORE, 'readwrite')
-		const store = tx.objectStore(APP_METADATA_STORE)
-
-		await new Promise((resolve, reject) => {
-			const req = store.put({
-				appName,
-				version: newVersion,
-				installedAt: new Date().toISOString()
-			})
-			req.onsuccess = () => resolve()
-			req.onerror = () => reject(req.error)
-		})
-
-		await db.close()
-		console.log(`Updated ${appName} from ${oldVersion} to ${newVersion}`)
-		return true
-	} catch (error) {
-		console.error(`Failed to update ${appName}:`, error)
-		return false
+	} finally {
+		db.close()
 	}
 }
 
 async function uninstallApp(appName) {
-	try {
-		const cache = await caches.open(APPS_CACHE_NAME)
-		const keys = await cache.keys()
-		await Promise.all(
-			keys
-				.filter(key => key.url.includes(appName))
-				.map(key => cache.delete(key))
-		)
+	await caches.delete(APP_CACHE_PREFIX + appName)
+	const cache = await caches.open(APPS_CACHE_NAME)
+	const keys = await cache.keys()
+	const appUrl = new URL(`/apps/${appName}/`, self.location.origin).href
+	await Promise.all(
+		keys
+			.filter(key => key.url.startsWith(appUrl))
+			.map(key => cache.delete(key))
+	)
 
-		await clearInstalledVersion(appName)
-		console.log(`Uninstalled ${appName}`)
-		return true
-	} catch (error) {
-		console.error(`Failed to uninstall ${appName}:`, error)
-		return false
+	if (!await clearInstalledVersion(appName)) {
+		throw new Error(`Failed to clear installed version for ${appName}`)
 	}
+	console.log(`Uninstalled ${appName}`)
+	return true
 }
 
-self.addEventListener('activate', function (event) {
-	const cacheWhitelist = [APPS_CACHE_NAME]
-	event.waitUntil(
-		caches.keys().then(function (cacheNames) {
-			return Promise.all(
-				cacheNames.map(function (cacheName) {
-					if (cacheWhitelist.indexOf(cacheName) === -1) {
-						return caches.delete(cacheName)
-					}
-				})
-			)
-		})
-	)
-	self.clients.claim()
+async function getAppResponse(request) {
+	const url = new URL(request.url)
+	if (request.mode === 'navigate' && url.origin === self.location.origin) {
+		const appRoot = url.pathname.match(/^\/apps\/[^/]+\/?$/)
+		if (appRoot) {
+			url.pathname = url.pathname.replace(/\/$/, '') + '/index.html'
+		}
+		url.search = ''
+	}
+
+	const cacheNames = await caches.keys()
+	const appCaches = cacheNames.filter(name => name.startsWith(APP_CACHE_PREFIX))
+	for (const cacheName of [...appCaches, APPS_CACHE_NAME]) {
+		const response = await caches.match(url.href, { cacheName })
+		if (response) {
+			return response
+		}
+	}
+	return fetch(request)
+}
+
+self.addEventListener('fetch', event => {
+	if (event.request.method === 'GET') {
+		event.respondWith(getAppResponse(event.request))
+	}
+})
+
+self.addEventListener('install', event => {
+	event.waitUntil(self.skipWaiting())
+})
+
+self.addEventListener('activate', event => {
+	event.waitUntil(self.clients.claim())
 })
