@@ -369,6 +369,9 @@ function copyIcons() {
 }
 
 function buildAppsPage() {
+	const appsDest = path.join(DOCS_DIR, 'apps')
+	fs.mkdirSync(appsDest, { recursive: true })
+
 	// Generate apps page
 	const appsContent = fs.readFileSync(path.join(SRC_DIR, 'apps.html'), 'utf8')
 	const finalAppsHtml = defaultTemplate
@@ -376,6 +379,7 @@ function buildAppsPage() {
 		.replace('{{content}}', appsContent)
 		.replace('{{build-date}}', buildDate)
 		.replaceAll('{{site-version}}', siteVersion)
+	fs.writeFileSync(path.join(appsDest, 'index.html'), finalAppsHtml)
 	fs.writeFileSync(path.join(DOCS_DIR, 'apps.html'), finalAppsHtml)
 
 	// Copy apps directories
@@ -385,8 +389,6 @@ function buildAppsPage() {
 		return
 	}
 
-	const appsDest = path.join(DOCS_DIR, 'apps')
-	if (!fs.existsSync(appsDest)) {fs.mkdirSync(appsDest, { recursive: true })}
 	fs.readdirSync(appsSrc).forEach(appDir => {
 		if (isDraft(appDir)) {
 			return

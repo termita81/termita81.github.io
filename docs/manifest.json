@@ -1,5 +1,5 @@
 {
-  "build": "2026-11-29T14:25:25.280Z",
+  "build": "2026-11-29T14:55:26.395Z",
   "id": "/",
   "name": "Raz's Stuff",
   "short_name": "Raz's Stuff",
@@ -41,5 +41,5 @@
       "purpose": "maskable"
     }
   ],
-  "version": "20261129-1345"
+  "version": "20261129-1454"
 }

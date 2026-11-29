@@ -328,17 +328,19 @@ body {
 
 /* Footer */
 .site-footer {
-	margin-top: 4rem;
-	padding: 2rem 0 4rem;
+	flex-shrink: 0;
+	padding-block: 0.625rem max(0.625rem, env(safe-area-inset-bottom));
 	border-top: 1px solid var(--border);
 }
 
 .site-footer p {
-	margin: 0;
-	text-align: left;
-	padding-left: 0.75rem;
+	max-width: 1200px;
+	margin-inline: auto;
+	padding-inline: clamp(10px, 2vw, 2rem);
 	color: var(--text-secondary);
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
 }
 
 .app-btn {
