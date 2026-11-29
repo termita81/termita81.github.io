@@ -40,7 +40,6 @@ const sound = $('sound')
 const vibration = $('vibration')
 const volume = $('volume')
 const volumeValue = $('volume-value')
-const volumeSettings = $('volume-settings')
 const circle = $('circle')
 const phaseCountdown = $('phase-countdown')
 const note = $('note')
@@ -90,11 +89,18 @@ function loadCues() {
 
 function saveCue({ target }) {
 	const value = target === volume ? target.valueAsNumber : target.checked
+	const hadSound = cues.sound && cues.volume > 0
 	cues = { ...cues, [target.id]: value }
 	if (target === volume) {
 		volumeValue.value = `${value}%`
 	} else if (target === sound) {
-		updateVolumeVisibility()
+		volume.disabled = !cues.sound
+	}
+	if (!hadSound && cues.sound && cues.volume > 0 && AudioContextClass) {
+		// Enabling sound can require a user gesture even after practice has started.
+		void resumeAudio().catch(error =>
+			console.error('Could not enable the breathing cue', error)
+		)
 	}
 	try {
 		localStorage.setItem(cueKey, JSON.stringify(cues))
@@ -103,9 +109,11 @@ function saveCue({ target }) {
 	}
 }
 
-function updateVolumeVisibility() {
-	volume.disabled = !cues.sound
-	volumeSettings.setAttribute('aria-hidden', String(!cues.sound))
+async function resumeAudio() {
+	audioContext ??= new AudioContextClass()
+	if (audioContext.state !== 'running') {
+		await audioContext.resume()
+	}
 }
 
 async function playTone(kind, isCurrent) {
@@ -113,11 +121,8 @@ async function playTone(kind, isCurrent) {
 		return
 	}
 	try {
-		audioContext ??= new AudioContextClass()
-		if (audioContext.state !== 'running') {
-			await audioContext.resume()
-		}
-		if (!isCurrent() || document.hidden) {
+		await resumeAudio()
+		if (!isCurrent() || document.hidden || !cues.sound || cues.volume === 0) {
 			return
 		}
 		const now = audioContext.currentTime
@@ -582,7 +587,7 @@ sound.checked = cues.sound
 vibration.checked = vibrationSupported && cues.vibration
 volume.value = cues.volume
 volumeValue.value = `${cues.volume}%`
-updateVolumeVisibility()
+volume.disabled = !cues.sound
 if (!vibrationSupported) {
 	vibration.disabled = true
 	vibration.setAttribute('aria-describedby', 'vibration-help')

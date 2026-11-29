@@ -256,11 +256,11 @@ summary {
 	font-weight: 650;
 }
 .cue-settings {
-	row-gap: 0;
+	width: min(100%, 22rem);
+	text-align: start;
 }
 .cue-settings p {
 	grid-column: 1 / -1;
-	margin-top: 0.65rem;
 	font-size: 0.875rem;
 }
 
@@ -289,26 +289,9 @@ summary {
 .cue-volume {
 	display: grid;
 	grid-column: 1 / -1;
-	grid-template-rows: 0fr;
-	opacity: 0;
-	transition:
-		grid-template-rows 200ms ease,
-		opacity 160ms ease;
-}
-.cue-volume[aria-hidden='false'] {
-	grid-template-rows: 1fr;
-	opacity: 1;
-}
-.cue-volume-clip {
-	min-height: 0;
-	overflow: hidden;
-}
-.cue-volume-controls {
-	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 0.65rem;
-	margin-top: 0.65rem;
 	padding: 0 0.65rem;
 }
 .cue-volume label {
@@ -592,15 +575,31 @@ main:has(> .practice:not([hidden])) {
 	}
 }
 
-@media (max-height: 28rem) and (orientation: landscape) {
+@media (max-width: 30rem) and (max-height: 37rem) {
 	.practice {
 		gap: 0.5rem;
+	}
+	.orbit {
+		width: min(100%, clamp(6rem, 27svh, 10rem));
+	}
+}
+
+@media (max-height: 28rem) and (orientation: landscape) {
+	.practice {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem 1rem;
+	}
+	.practice > :not(.actions, .cue-settings) {
+		grid-column: 1 / -1;
+	}
+	.practice > .actions {
+		align-self: start;
 	}
 	.practice h1 {
 		font-size: clamp(1.5rem, 5svh, 2rem);
 	}
 	.orbit {
-		width: min(100%, clamp(4.5rem, 28svh, 8rem));
+		width: min(100%, clamp(4.5rem, 24svh, 8rem));
 	}
 	.instruction {
 		min-height: 4.25rem;
@@ -608,9 +607,6 @@ main:has(> .practice:not([hidden])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.cue-volume {
-		transition: none;
-	}
 	#circle {
 		transform: scale(0.78) !important;
 	}
