@@ -33,6 +33,7 @@ const pace = $('pace')
 const sound = $('sound')
 const vibration = $('vibration')
 const circle = $('circle')
+const phaseCountdown = $('phase-countdown')
 const note = $('note')
 const roundChoices = new Map()
 const clockFormat = new Intl.DateTimeFormat(undefined, {
@@ -222,6 +223,7 @@ function show(view, heading) {
 	for (const id of ['setup', 'practice', 'reflection', 'journal']) {
 		$(id).hidden = id !== view
 	}
+	$('breath-header').hidden = view === 'practice'
 	$('open-journal').hidden = view !== 'setup'
 	window.scrollTo(0, 0)
 	$(heading).focus({ preventScroll: true })
@@ -254,6 +256,7 @@ function begin(event) {
 	}
 	$('exercise-title').textContent = exercise.name
 	$('orbit').hidden = !timed
+	phaseCountdown.hidden = !timed
 	$('pause').textContent = 'Pause'
 	$('next').hidden = timed
 	show('practice', 'exercise-title')
@@ -289,8 +292,19 @@ function showStep(start = performance.now()) {
 	playCue(step.kind)
 }
 
+function updateCountdown(remaining) {
+	const seconds = Math.max(1, Math.ceil(remaining / 1000))
+	const label = `${seconds} s`
+	if (phaseCountdown.textContent !== label) {
+		phaseCountdown.textContent = label
+	}
+	return seconds
+}
+
 function schedule(deadline) {
 	session.deadline = deadline
+	const remaining = deadline - performance.now()
+	const seconds = updateCountdown(remaining)
 	timer = setTimeout(
 		() => {
 			const now = performance.now()
@@ -301,7 +315,7 @@ function schedule(deadline) {
 			// Keep the pace steady through small timer delays and rebase after a long stall.
 			advance(now - deadline <= 100 ? deadline : now)
 		},
-		Math.max(0, deadline - performance.now())
+		Math.max(0, remaining - (seconds - 1) * 1000)
 	)
 }
 
@@ -344,6 +358,7 @@ function pause(restartRound = false) {
 	session.paused = true
 	if (session.exercise.phases) {
 		session.remaining = Math.max(0, session.deadline - performance.now())
+		updateCountdown(session.remaining)
 	}
 	clearTimeout(timer)
 	animation?.pause()
@@ -385,6 +400,7 @@ function finish(endedEarly) {
 		return
 	}
 	clearTimeout(timer)
+	phaseCountdown.hidden = true
 	animation?.cancel()
 	animation = undefined
 	cueId += 1

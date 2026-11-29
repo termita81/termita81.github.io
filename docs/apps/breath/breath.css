@@ -84,13 +84,12 @@ main {
 }
 h1,
 h2,
-h3,
 p {
 	margin: 0;
 }
 
 .topbar h1,
-.practice h2,
+.practice h1,
 .narrow h2 {
 	font-family: Georgia, serif;
 	font-weight: 400;
@@ -102,6 +101,7 @@ p {
 	font-size: clamp(1.75rem, 6vw, 2.5rem);
 }
 
+h1 + p,
 h2 + p {
 	margin-top: 0.55rem;
 }
@@ -348,31 +348,49 @@ button {
 	padding-block: 0.35rem;
 }
 
-.practice,
 .narrow {
 	max-width: 35rem;
 	margin: 1rem auto 0;
 }
+
+main:has(> .practice:not([hidden])) {
+	display: grid;
+	align-items: center;
+	min-height: 100vh;
+	min-height: 100svh;
+	padding-block: max(1rem, env(safe-area-inset-top))
+		max(1rem, env(safe-area-inset-bottom));
+}
+
 .practice {
+	display: grid;
+	justify-items: center;
+	gap: clamp(0.65rem, 2.6svh, 1.6rem);
+	width: min(100%, 35rem);
+	margin-inline: auto;
 	text-align: center;
 }
-.practice h2,
+.practice h1,
 .narrow h2 {
 	font-size: clamp(2rem, 5vw, 3.3rem);
 }
+.practice h1 {
+	text-wrap: balance;
+}
 .progress {
 	color: var(--muted);
+	font-size: 0.875rem;
 	font-variant-numeric: tabular-nums;
 }
 
 .orbit {
 	display: grid;
 	place-items: center;
-	width: min(100%, max(8rem, 38svh), 19rem);
+	width: min(100%, clamp(6rem, 34svh, 19rem));
 	aspect-ratio: 1;
 	border: 1px solid var(--line);
 	border-radius: 50%;
-	margin: clamp(0.7rem, 3vh, 1.6rem) auto;
+	background: radial-gradient(circle, #b0e19712, transparent 72%);
 }
 
 #circle {
@@ -388,11 +406,14 @@ button {
 }
 
 .instruction {
-	margin: 1rem auto;
-	min-height: 4.2rem;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 0.65rem;
+	min-height: 5.25rem;
 	max-width: 31rem;
 }
-.instruction h3 {
+.instruction h2 {
 	font-size: clamp(1.5rem, 5vw, 2.25rem);
 	line-height: 1.2;
 }
@@ -402,6 +423,48 @@ button {
 .instruction p:empty {
 	display: none;
 }
+.phase-countdown {
+	flex-shrink: 0;
+	min-width: 3rem;
+	padding: 0.2rem 0.45rem;
+	border: 1px solid var(--line);
+	border-radius: 2rem;
+	background: var(--surface);
+	color: var(--accent);
+	font-size: 0.875rem;
+	font-weight: 650;
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+@supports (grid-template-columns: subgrid) {
+	.instruction {
+		display: grid;
+		grid-template-columns: 1fr auto auto 1fr;
+		align-content: start;
+		gap: 0;
+		width: min(100%, 31rem);
+	}
+	.phase-copy {
+		display: grid;
+		grid-area: 1 / 1 / span 2 / -1;
+		grid-template-columns: subgrid;
+		grid-template-rows: subgrid;
+	}
+	.phase-copy h2 {
+		grid-area: 1 / 2;
+	}
+	.phase-copy p {
+		grid-area: 2 / 1 / auto / -1;
+	}
+	.phase-countdown {
+		grid-area: 1 / 3;
+		align-self: center;
+		margin-inline-start: 0.65rem;
+	}
+}
+
 .actions {
 	display: flex;
 	gap: 0.65rem;
@@ -411,8 +474,7 @@ button {
 	min-height: 3rem;
 }
 .practice .actions {
-	width: min(100%, 24rem);
-	margin: 0 auto;
+	width: min(100%, 21rem);
 }
 
 .reflection-form,
@@ -479,6 +541,21 @@ button {
 @media (max-width: 30rem) {
 	.choices {
 		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-height: 28rem) and (orientation: landscape) {
+	.practice {
+		gap: 0.5rem;
+	}
+	.practice h1 {
+		font-size: clamp(1.5rem, 5svh, 2rem);
+	}
+	.orbit {
+		width: min(100%, clamp(4.5rem, 28svh, 8rem));
+	}
+	.instruction {
+		min-height: 4.25rem;
 	}
 }
 

@@ -41,15 +41,6 @@
 					<button class="app-btn" data-action="${!isInstalled ? 'install' : hasUpdate ? 'update' : 'uninstall'}" data-app="${name}">
 						${!isInstalled ? 'Install' : hasUpdate ? 'Update to ' + info.version : 'Uninstall'}
 					</button>
-					${
-	hasUpdate
-		? `
-					<button class="app-btn update-btn" data-action="update" data-app="${name}" data-version="${info.version}">
-					Update to ${info.version}
-					</button>
-					`
-		: ''
-	}
 				</div>
 			`
 

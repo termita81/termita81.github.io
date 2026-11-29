@@ -17,7 +17,7 @@
 		<script src="breath.js" defer></script>
 	</head>
 	<body>
-		<header class="topbar">
+		<header class="topbar" id="breath-header">
 			<h1 id="setup-title" tabindex="-1">Breathing practice</h1>
 			<button class="quiet" id="open-journal" type="button">Journal</button>
 		</header>
@@ -124,14 +124,26 @@
 				aria-labelledby="exercise-title"
 				hidden
 			>
-				<h2 id="exercise-title" tabindex="-1"></h2>
-				<p class="progress" id="round-count"></p>
+				<div>
+					<h1 id="exercise-title" tabindex="-1"></h1>
+					<p class="progress" id="round-count"></p>
+				</div>
 				<div class="orbit" id="orbit" aria-hidden="true">
 					<div id="circle"></div>
 				</div>
-				<div class="instruction" aria-live="polite" aria-atomic="true">
-					<h3 id="phase-title"></h3>
-					<p id="phase-detail"></p>
+				<div class="instruction">
+					<div class="phase-copy" aria-live="polite" aria-atomic="true">
+						<h2 id="phase-title"></h2>
+						<p id="phase-detail"></p>
+					</div>
+					<span
+						id="phase-countdown"
+						class="phase-countdown"
+						role="timer"
+						aria-label="Time remaining in phase"
+						aria-live="off"
+						hidden
+					></span>
 				</div>
 				<div class="actions">
 					<button type="button" class="secondary" id="end">End</button>
