@@ -54,13 +54,31 @@
 						</div>
 						<fieldset class="cue-settings" aria-label="Session cues">
 							<label class="toggle">
-								<span>Sound</span>
-								<input id="sound" type="checkbox" checked />
-							</label>
-							<label class="toggle">
 								<span>Vibration</span>
 								<input id="vibration" type="checkbox" checked />
 							</label>
+							<label class="toggle">
+								<span>Sound</span>
+								<input id="sound" type="checkbox" checked />
+							</label>
+							<div class="cue-volume" id="volume-settings" aria-hidden="true">
+								<div class="cue-volume-clip">
+									<div class="panel cue-volume-controls">
+										<label for="volume">Volume</label>
+										<input
+											id="volume"
+											type="range"
+											min="0"
+											max="100"
+											value="60"
+											disabled
+										/>
+										<output id="volume-value" for="volume" aria-hidden="true"
+											>60%</output
+										>
+									</div>
+								</div>
+							</div>
 							<p id="vibration-help" hidden>
 								Vibration isn’t available in this browser.
 							</p>

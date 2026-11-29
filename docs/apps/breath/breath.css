@@ -255,8 +255,12 @@ select {
 summary {
 	font-weight: 650;
 }
+.cue-settings {
+	row-gap: 0;
+}
 .cue-settings p {
 	grid-column: 1 / -1;
+	margin-top: 0.65rem;
 	font-size: 0.875rem;
 }
 
@@ -280,6 +284,51 @@ summary {
 	width: 1.25rem;
 	height: 1.25rem;
 	margin: 0;
+}
+
+.cue-volume {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows 200ms ease,
+		opacity 160ms ease;
+}
+.cue-volume[aria-hidden='false'] {
+	grid-template-rows: 1fr;
+	opacity: 1;
+}
+.cue-volume-clip {
+	min-height: 0;
+	overflow: hidden;
+}
+.cue-volume-controls {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.65rem;
+	margin-top: 0.65rem;
+	padding: 0 0.65rem;
+}
+.cue-volume label {
+	font-weight: 650;
+}
+.cue-volume input {
+	width: 100%;
+	min-height: 2.75rem;
+	margin: 0;
+	accent-color: var(--accent);
+}
+.cue-volume input:focus-visible {
+	outline-offset: -3px;
+}
+.cue-volume output {
+	min-width: 3.25em;
+	color: var(--muted);
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
 }
 
 button {
@@ -547,6 +596,9 @@ main:has(> .practice:not([hidden])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.cue-volume {
+		transition: none;
+	}
 	#circle {
 		transform: scale(0.78) !important;
 	}

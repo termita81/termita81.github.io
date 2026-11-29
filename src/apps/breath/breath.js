@@ -3,7 +3,7 @@ const { paces, timedExercises, guidedExercises } = window.breathExercises
 const exercises = [...timedExercises, ...guidedExercises]
 const cueKey = 'breath.cues'
 const journalKey = 'breath.journal'
-const cueDefaults = { sound: true, vibration: true }
+const cueDefaults = { sound: true, vibration: true, volume: 60 }
 const vibrationSupported = typeof navigator.vibrate === 'function'
 const AudioContextClass = window.AudioContext || window.webkitAudioContext
 
@@ -33,6 +33,9 @@ const rounds = $('rounds')
 const pace = $('pace')
 const sound = $('sound')
 const vibration = $('vibration')
+const volume = $('volume')
+const volumeValue = $('volume-value')
+const volumeSettings = $('volume-settings')
 const circle = $('circle')
 const phaseCountdown = $('phase-countdown')
 const note = $('note')
@@ -64,7 +67,15 @@ function loadCues() {
 			typeof saved?.sound === 'boolean' &&
 			typeof saved.vibration === 'boolean'
 		) {
-			return { sound: saved.sound, vibration: saved.vibration }
+			const validVolume =
+				Number.isInteger(saved.volume) &&
+				saved.volume >= 0 &&
+				saved.volume <= 100
+			return {
+				sound: saved.sound,
+				vibration: saved.vibration,
+				volume: validVolume ? saved.volume : cueDefaults.volume
+			}
 		}
 	} catch (error) {
 		console.error('Could not read cue preferences', error)
@@ -73,7 +84,13 @@ function loadCues() {
 }
 
 function saveCue({ target }) {
-	cues = { ...cues, [target.id]: target.checked }
+	const value = target === volume ? target.valueAsNumber : target.checked
+	cues = { ...cues, [target.id]: value }
+	if (target === volume) {
+		volumeValue.value = `${value}%`
+	} else if (target === sound) {
+		updateVolumeVisibility()
+	}
 	try {
 		localStorage.setItem(cueKey, JSON.stringify(cues))
 	} catch (error) {
@@ -81,8 +98,13 @@ function saveCue({ target }) {
 	}
 }
 
+function updateVolumeVisibility() {
+	volume.disabled = !cues.sound
+	volumeSettings.setAttribute('aria-hidden', String(!cues.sound))
+}
+
 async function playTone(kind, isCurrent) {
-	if (!AudioContextClass || !cues.sound) {
+	if (!AudioContextClass || !cues.sound || cues.volume === 0) {
 		return
 	}
 	try {
@@ -99,7 +121,7 @@ async function playTone(kind, isCurrent) {
 		tone.type = 'sine'
 		tone.frequency.value = tones[kind]
 		gain.gain.setValueAtTime(0, now)
-		gain.gain.linearRampToValueAtTime(0.072, now + 0.035)
+		gain.gain.linearRampToValueAtTime((cues.volume / 100) * 0.12, now + 0.035)
 		gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
 		tone.connect(gain)
 		gain.connect(audioContext.destination)
@@ -533,13 +555,17 @@ $('session-form').addEventListener('change', event => {
 })
 sound.checked = cues.sound
 vibration.checked = vibrationSupported && cues.vibration
+volume.value = cues.volume
+volumeValue.value = `${cues.volume}%`
+updateVolumeVisibility()
 if (!vibrationSupported) {
 	vibration.disabled = true
 	vibration.setAttribute('aria-describedby', 'vibration-help')
 	$('vibration-help').hidden = false
 }
-sound.addEventListener('change', saveCue)
 vibration.addEventListener('change', saveCue)
+sound.addEventListener('change', saveCue)
+volume.addEventListener('input', saveCue)
 $('pause').addEventListener('click', () => {
 	if (session.paused) {
 		resume()
