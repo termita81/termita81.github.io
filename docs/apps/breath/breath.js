@@ -13,11 +13,12 @@ const labels = {
 	'hold-full': 'Hold after inhale',
 	'hold-empty': 'Hold after exhale'
 }
+const contractedScale = 'var(--contracted-scale)'
 const scales = {
-	inhale: [0.58, 1],
-	exhale: [1, 0.58],
+	inhale: [contractedScale, 1],
+	exhale: [1, contractedScale],
 	'hold-full': [1, 1],
-	'hold-empty': [0.58, 0.58],
+	'hold-empty': [contractedScale, contractedScale],
 	rest: [0.78, 0.78]
 }
 const tones = {

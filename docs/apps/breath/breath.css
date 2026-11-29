@@ -384,20 +384,43 @@ main:has(> .practice:not([hidden])) {
 }
 
 .orbit {
+	--circle-size: 88%;
+	--contracted-scale: 0.58;
 	display: grid;
 	place-items: center;
 	width: min(100%, clamp(6rem, 34svh, 19rem));
 	aspect-ratio: 1;
-	border: 1px solid var(--line);
-	border-radius: 50%;
 	background: radial-gradient(circle, #b0e19712, transparent 72%);
 }
 
+.orbit > *,
+.orbit::before,
+.orbit::after {
+	grid-area: 1 / 1;
+}
+
+.orbit::before,
+.orbit::after,
 #circle {
-	width: 88%;
+	width: var(--circle-size);
 	aspect-ratio: 1;
-	border: 1px solid #d5f5a5;
 	border-radius: 50%;
+}
+
+.orbit::before,
+.orbit::after {
+	z-index: 1;
+	border: 1px solid #6d8960;
+	content: '';
+	pointer-events: none;
+}
+
+.orbit::after {
+	width: calc(var(--circle-size) * var(--contracted-scale));
+}
+
+#circle {
+	border: 1px solid #d5f5a5;
 	background: radial-gradient(circle at 34% 25%, #d6f3a2, #91c67a 60%, #4c865b);
 	box-shadow:
 		0 0 2.5rem #b0e19729,
@@ -406,10 +429,6 @@ main:has(> .practice:not([hidden])) {
 }
 
 .instruction {
-	display: flex;
-	align-items: flex-start;
-	justify-content: center;
-	gap: 0.65rem;
 	min-height: 5.25rem;
 	max-width: 31rem;
 }
@@ -424,45 +443,13 @@ main:has(> .practice:not([hidden])) {
 	display: none;
 }
 .phase-countdown {
-	flex-shrink: 0;
-	min-width: 3rem;
-	padding: 0.2rem 0.45rem;
-	border: 1px solid var(--line);
-	border-radius: 2rem;
-	background: var(--surface);
-	color: var(--accent);
-	font-size: 0.875rem;
-	font-weight: 650;
-	line-height: 1.35;
+	z-index: 2;
+	color: var(--ink);
+	font-size: clamp(1rem, 4svh, 2.25rem);
+	font-weight: 700;
+	line-height: 1;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-}
-
-@supports (grid-template-columns: subgrid) {
-	.instruction {
-		display: grid;
-		grid-template-columns: 1fr auto auto 1fr;
-		align-content: start;
-		gap: 0;
-		width: min(100%, 31rem);
-	}
-	.phase-copy {
-		display: grid;
-		grid-area: 1 / 1 / span 2 / -1;
-		grid-template-columns: subgrid;
-		grid-template-rows: subgrid;
-	}
-	.phase-copy h2 {
-		grid-area: 1 / 2;
-	}
-	.phase-copy p {
-		grid-area: 2 / 1 / auto / -1;
-	}
-	.phase-countdown {
-		grid-area: 1 / 3;
-		align-self: center;
-		margin-inline-start: 0.65rem;
-	}
 }
 
 .actions {

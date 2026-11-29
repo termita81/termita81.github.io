@@ -128,14 +128,8 @@
 					<h1 id="exercise-title" tabindex="-1"></h1>
 					<p class="progress" id="round-count"></p>
 				</div>
-				<div class="orbit" id="orbit" aria-hidden="true">
-					<div id="circle"></div>
-				</div>
-				<div class="instruction">
-					<div class="phase-copy" aria-live="polite" aria-atomic="true">
-						<h2 id="phase-title"></h2>
-						<p id="phase-detail"></p>
-					</div>
+				<div class="orbit" id="orbit">
+					<div id="circle" aria-hidden="true"></div>
 					<span
 						id="phase-countdown"
 						class="phase-countdown"
@@ -144,6 +138,10 @@
 						aria-live="off"
 						hidden
 					></span>
+				</div>
+				<div class="instruction" aria-live="polite" aria-atomic="true">
+					<h2 id="phase-title"></h2>
+					<p id="phase-detail"></p>
 				</div>
 				<div class="actions">
 					<button type="button" class="secondary" id="end">End</button>
