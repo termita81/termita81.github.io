@@ -38,10 +38,22 @@ const homeTemplate = fs.readFileSync(
 // buildVersions() runs first and sets this
 let siteVersion = ''
 
-function versionTimestamp() {
-	const d = new Date()
+function versionTimestamp(d = new Date()) {
 	const pad = n => String(n).padStart(2, '0')
 	return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`
+}
+
+function nextAppVersion(previous) {
+	const current = versionTimestamp()
+	if (!previous || current > previous) {
+		return current
+	}
+	// Updates compare version strings, so edits built in the same minute need distinct versions.
+	const previousMinute = previous.replace(
+		/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/,
+		'$1-$2-$3T$4:$5:00Z'
+	)
+	return versionTimestamp(new Date(Date.parse(previousMinute) + 60_000))
 }
 
 function hashFiles(filePaths) {
@@ -59,6 +71,35 @@ function collectFiles(dir, exts) {
 		.filter(f => !exts || exts.some(e => f.endsWith(e)))
 		.map(f => path.join(dir, f))
 		.filter(fp => fs.statSync(fp).isFile())
+}
+
+function getOfflineAssets(appDir) {
+	const manifest = path.join(appDir, 'offline.json')
+	const { files } = JSON.parse(fs.readFileSync(manifest, 'utf8'))
+	if (!Array.isArray(files)) {
+		throw new Error(`${manifest}: expected a files array`)
+	}
+
+	const assets = new Map()
+	for (const file of files) {
+		if (typeof file !== 'string' || !file || file !== file.trim() || /[:\\?#%]/.test(file)) {
+			throw new Error(`${manifest}: expected an app-relative file path, got ${JSON.stringify(file)}`)
+		}
+		const relative = path.posix.normalize(file)
+		if (path.posix.isAbsolute(relative) || relative === '..' || relative.startsWith('../')) {
+			throw new Error(`${manifest}: offline asset is outside the app: ${file}`)
+		}
+		const filename = path.join(appDir, relative)
+		const stat = fs.statSync(filename, { throwIfNoEntry: false })
+		if (!stat?.isFile() || file.endsWith('/')) {
+			throw new Error(`${manifest}: offline asset is missing or is not a file: ${file}`)
+		}
+		if (assets.has(filename)) {
+			throw new Error(`${manifest}: duplicate offline asset: ${file}`)
+		}
+		assets.set(filename, stat.size)
+	}
+	return assets
 }
 
 function buildVersions() {
@@ -99,14 +140,17 @@ function buildVersions() {
 			return true
 		})
 		.forEach(appName => {
-			const appFiles = collectFiles(path.join(appsSrc, appName))
-			const appHash = hashFiles(appFiles)
+			const appDir = path.join(appsSrc, appName)
+			const offlineAssets = getOfflineAssets(appDir)
+			const size = [...offlineAssets.values()].reduce((total, bytes) => total + bytes, 0)
+			const appFiles = new Set([...collectFiles(appDir), ...offlineAssets.keys()])
+			const appHash = hashFiles([...appFiles])
 			const prev = versions[appName]
 			if (appHash !== prev?.hash) {
-				const size = appFiles.reduce((s, fp) => s + fs.statSync(fp).size, 0)
-				versions[appName] = { version: versionTimestamp(), hash: appHash, build: buildDate, size }
+				versions[appName] = { version: nextAppVersion(prev?.version), hash: appHash, build: buildDate, size }
 				console.log(`✓ App "${appName}" bumped → ${versions[appName].version}`)
 			} else {
+				versions[appName] = { ...prev, size }
 				console.log(`✓ App "${appName}" unchanged (${prev.version})`)
 			}
 		})
