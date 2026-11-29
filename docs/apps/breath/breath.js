@@ -13,6 +13,11 @@ const labels = {
 	'hold-full': 'Hold after inhale',
 	'hold-empty': 'Hold after exhale'
 }
+const pausedLabel = 'Paused'
+const pauseDetails = {
+	manual: 'Breathe normally until you’re ready.',
+	background: 'Resume to restart the interrupted round.'
+}
 const contractedScale = 'var(--contracted-scale)'
 const scales = {
 	inhale: [contractedScale, 1],
@@ -282,9 +287,29 @@ function begin(event) {
 	phaseCountdown.hidden = !timed
 	$('pause').textContent = 'Pause'
 	$('next').hidden = timed
+	reserveInstructionSpace(timed ? [] : [...warmup, ...steps])
 	show('practice', 'exercise-title')
 	showStep()
 	void requestWakeLock()
+}
+
+function reserveInstructionSpace(steps) {
+	const pauseSteps = Object.values(pauseDetails).map(detail => ({
+		label: pausedLabel,
+		detail
+	}))
+	const instructions = steps.length ? [...steps, ...pauseSteps] : []
+	// Overlay the possible steps so the tallest one sets the height at the current width.
+	const samples = instructions.map(({ label, detail }) => {
+		const sample = document.createElement('div')
+		const title = document.createElement('h2')
+		const description = document.createElement('p')
+		title.textContent = label
+		description.textContent = detail
+		sample.append(title, description)
+		return sample
+	})
+	$('instruction-space').replaceChildren(...samples)
 }
 
 function showStep(start = performance.now()) {
@@ -373,8 +398,8 @@ function pause(restartRound = false) {
 	}
 	session.restartRound ||= restartRound
 	$('phase-detail').textContent = session.restartRound
-		? 'Resume to restart the interrupted round.'
-		: 'Breathe normally until you’re ready.'
+		? pauseDetails.background
+		: pauseDetails.manual
 	if (session.paused) {
 		return
 	}
@@ -387,7 +412,7 @@ function pause(restartRound = false) {
 	animation?.pause()
 	cueId += 1
 	releaseWakeLock()
-	$('phase-title').textContent = 'Paused'
+	$('phase-title').textContent = pausedLabel
 	$('pause').textContent = 'Resume'
 	$('next').hidden = true
 }
