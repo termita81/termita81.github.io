@@ -2,6 +2,7 @@
 	let installedApps = {}
 	let latestVersions = {}
 	let appStates = {}
+	const numberFormat = new Intl.NumberFormat()
 
 	function renderApp(name, info) {
 		const container = document.getElementById('apps-container')
@@ -34,7 +35,7 @@
 				<div class="app-info">
 					<h2><a href="/apps/${name}/index.html">${name.charAt(0).toUpperCase() + name.slice(1)}</a></h2>
 					<p class="version">${installedVersion ? 'v' + installedVersion : 'Not installed'}</p>
-					<p class="size">${info.size} bytes</p>
+					<p class="size">Offline size: ${numberFormat.format(info.size)} bytes</p>
 				</div>
 				<div class="app-actions">
 					<button class="app-btn" data-action="${!isInstalled ? 'install' : hasUpdate ? 'update' : 'uninstall'}" data-app="${name}">

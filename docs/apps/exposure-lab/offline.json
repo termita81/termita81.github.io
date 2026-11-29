@@ -86,6 +86,7 @@
 		"js/ui/viewfinder-gestures.js",
 		"js/ui/viewfinder.js",
 		"js/welcome.js",
-		"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"
+		"vendor/three-0.160.0.min.mjs",
+		"vendor/three-0.160.0.LICENSE"
 	]
 }

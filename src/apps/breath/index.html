@@ -1,7 +1,182 @@
-<div class="apps-index">
-	<h1> Breath </h1>
-	<p>Breath app</p>
-	<p>Built at {{build-date}}</p>
-</div>
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, viewport-fit=cover"
+		/>
+		<meta name="theme-color" content="#101e19" />
+		<meta
+			name="description"
+			content="Guided breathing sessions and a private, on-device journal."
+		/>
+		<title>Breath</title>
+		<link rel="stylesheet" href="breath.css" />
+		<script src="exercises.js" defer></script>
+		<script src="breath.js" defer></script>
+	</head>
+	<body>
+		<header class="topbar">
+			<h1 id="setup-title" tabindex="-1">Breathing practice</h1>
+			<button class="quiet" id="open-journal" type="button">Journal</button>
+		</header>
+		<main>
+			<section id="setup" aria-labelledby="setup-title">
+				<form id="session-form" class="setup-grid">
+					<div class="settings">
+						<div class="panel session-settings">
+							<h2>Session settings</h2>
+							<div id="timed-settings" class="timing">
+								<label for="rounds">Rounds<select id="rounds"></select></label>
+								<label for="pace"
+									>Pace
+									<select id="pace">
+										<option value="standard">Standard</option>
+										<option value="faster">Faster</option>
+									</select>
+								</label>
+							</div>
+							<div
+								class="session-estimate"
+								aria-live="polite"
+								aria-atomic="true"
+							>
+								<span id="pattern"></span>
+								<span id="duration"></span>
+							</div>
+							<div id="exercise-instructions" hidden>
+								<a
+									href="https://www.weilcenter.arizona.edu/content/CLH00048.html"
+									>4–7–8 instructions from the Weil Center</a
+								>
+							</div>
+						</div>
+						<fieldset class="cue-settings" aria-label="Session cues">
+							<label class="toggle">
+								<span>Sound</span>
+								<input id="sound" type="checkbox" checked />
+							</label>
+							<label class="toggle">
+								<span>Vibration</span>
+								<input id="vibration" type="checkbox" checked />
+							</label>
+							<p id="vibration-help" hidden>
+								Vibration isn’t available in this browser.
+							</p>
+						</fieldset>
+					</div>
+					<div class="exercise-list">
+						<fieldset>
+							<legend>Timed exercises</legend>
+							<div class="choices" id="timed-exercises"></div>
+						</fieldset>
+						<fieldset>
+							<legend>Self-paced exercises</legend>
+							<div class="choices" id="guided-exercises"></div>
+						</fieldset>
+					</div>
+					<div class="start-bar">
+						<button class="primary start" type="submit">Start</button>
+					</div>
+				</form>
+				<details class="catalog">
+					<summary>More breathing methods</summary>
+					<dl>
+						<div>
+							<dt>Buteyko</dt>
+							<dd>
+								A practice focused on smaller breaths and breathing through the
+								nose.
+							</dd>
+						</div>
+						<div>
+							<dt>Breath-hold walking</dt>
+							<dd>A method that combines walking with breath retention.</dd>
+						</div>
+						<div>
+							<dt>Tummo</dt>
+							<dd>
+								A Tibetan practice combining breathwork and visualization.
+							</dd>
+						</div>
+						<div>
+							<dt>Holotropic Breathwork</dt>
+							<dd>
+								A facilitated practice using sustained changes in breathing
+								rhythm.
+							</dd>
+						</div>
+					</dl>
+					<a href="https://www.mrjamesnestor.com/breathing-videos"
+						>James Nestor’s instructional videos</a
+					>
+					<a
+						href="https://www.tzaad.co.il/wp-content/uploads/2025/10/Breath-The-New-Science-of-a-Lost-Art-James-Nestor-2-1.pdf#page=189"
+						>Breathing methods in the Breath appendix (PDF)</a
+					>
+				</details>
+			</section>
 
-<script src="breath.js"></script>
+			<section
+				class="practice"
+				id="practice"
+				aria-labelledby="exercise-title"
+				hidden
+			>
+				<h2 id="exercise-title" tabindex="-1"></h2>
+				<p class="progress" id="round-count"></p>
+				<div class="orbit" id="orbit" aria-hidden="true">
+					<div id="circle"></div>
+				</div>
+				<div class="instruction" aria-live="polite" aria-atomic="true">
+					<h3 id="phase-title"></h3>
+					<p id="phase-detail"></p>
+				</div>
+				<div class="actions">
+					<button type="button" class="secondary" id="end">End</button>
+					<button type="button" class="primary" id="pause">Pause</button>
+					<button type="button" class="primary" id="next" hidden>Next</button>
+				</div>
+			</section>
+
+			<section
+				class="narrow"
+				id="reflection"
+				aria-labelledby="reflection-title"
+				hidden
+			>
+				<h2 id="reflection-title" tabindex="-1"></h2>
+				<p id="session-result"></p>
+				<form id="reflection-form" class="panel reflection-form">
+					<label for="note">What did you notice?</label>
+					<p id="note-help">Optional. Saved on this device.</p>
+					<textarea id="note" rows="5" aria-describedby="note-help"></textarea>
+					<p id="save-error" role="alert"></p>
+					<div class="actions">
+						<button type="button" class="secondary" id="skip">Skip</button>
+						<button type="submit" class="primary" id="save" disabled>
+							Save
+						</button>
+					</div>
+				</form>
+			</section>
+
+			<section
+				class="narrow"
+				id="journal"
+				aria-labelledby="journal-title"
+				hidden
+			>
+				<h2 id="journal-title" tabindex="-1">Journal</h2>
+				<p>Reflections saved on this device.</p>
+				<div class="actions journal-actions">
+					<button type="button" class="secondary" id="back">Back</button>
+					<button type="button" class="primary" id="export">Export JSON</button>
+				</div>
+				<p id="journal-status" role="status"></p>
+				<ol class="entries" id="entries"></ol>
+			</section>
+		</main>
+	</body>
+</html>

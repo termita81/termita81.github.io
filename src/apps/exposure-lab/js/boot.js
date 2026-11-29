@@ -1,10 +1,10 @@
 // A classic (non-module) script on purpose: it has to be listening before the module graph
-// loads, so that a failed start (CDN unreachable, no WebGL) is reported instead of leaving the
+// loads, so that a failed start (missing assets, no WebGL) is reported instead of leaving the
 // page blank.
 (() => {
   const MESSAGE =
     'Could not start the renderer. ' +
-    'This page needs WebGL 2 and an internet connection to load three.js from its CDN.';
+    'This page needs WebGL 2 and the Exposure Lab assets. Reload the page, or reinstall the app for offline use.';
 
   function reportFailure() {
     const boot = document.getElementById('boot');
