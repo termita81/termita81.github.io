@@ -26,6 +26,12 @@ const scales = {
 	'hold-empty': [contractedScale, contractedScale],
 	rest: [0.78, 0.78]
 }
+const waveFrames = [
+	{ transform: 'scale(0.15)', opacity: 0 },
+	{ transform: 'scale(0.36)', opacity: 0.95, offset: 0.22 },
+	{ transform: 'scale(1)', opacity: 0, offset: 0.9 },
+	{ transform: 'scale(1)', opacity: 0 }
+]
 const tones = {
 	inhale: [330, 440],
 	exhale: [440, 330],
@@ -41,6 +47,7 @@ const vibration = $('vibration')
 const volume = $('volume')
 const volumeValue = $('volume-value')
 const circle = $('circle')
+const holdWave = $('hold-wave')
 const phaseCountdown = $('phase-countdown')
 const note = $('note')
 const roundChoices = new Map()
@@ -55,7 +62,7 @@ const numberFormat = new Intl.NumberFormat(undefined, {
 let exercise = exercises[0]
 let session
 let timer
-let animation
+let phaseAnimations = []
 let audioContext
 let cueId = 0
 let wakeLock
@@ -337,13 +344,24 @@ function showStep(start = performance.now()) {
 
 	if (step.seconds) {
 		const duration = step.seconds * session.factor * 1000
-		const [from, to] = scales[step.kind]
-		animation?.cancel()
-		animation = circle.animate(
-			[{ transform: `scale(${from})` }, { transform: `scale(${to})` }],
-			{ duration, fill: 'both' }
-		)
-		animation.currentTime = Math.max(0, performance.now() - start)
+		const frames = scales[step.kind].map(scale => ({
+			transform: `scale(${scale})`
+		}))
+		phaseAnimations.forEach(animation => animation.cancel())
+		phaseAnimations = [circle.animate(frames, { duration, fill: 'both' })]
+		if (step.kind === 'hold-full' || step.kind === 'hold-empty') {
+			const waves = Math.max(1, Math.round(duration / 1000))
+			phaseAnimations.push(
+				holdWave.animate(waveFrames, {
+					duration: duration / waves,
+					iterations: waves
+				})
+			)
+		}
+		const elapsed = Math.max(0, performance.now() - start)
+		phaseAnimations.forEach(animation => {
+			animation.currentTime = elapsed
+		})
 		schedule(start + duration)
 	}
 	playCue(step.kind)
@@ -418,7 +436,7 @@ function pause(restartRound = false) {
 		updateCountdown(session.remaining)
 	}
 	clearTimeout(timer)
-	animation?.pause()
+	phaseAnimations.forEach(animation => animation.pause())
 	cueId += 1
 	releaseWakeLock()
 	$('phase-title').textContent = pausedLabel
@@ -444,7 +462,7 @@ function resume() {
 		$('phase-title').textContent = step.label
 		$('phase-detail').textContent = step.detail ?? ''
 		if (step.seconds) {
-			animation.play()
+			phaseAnimations.forEach(animation => animation.play())
 			schedule(performance.now() + session.remaining)
 		}
 		playCue(step.kind)
@@ -458,8 +476,8 @@ function finish(endedEarly) {
 	}
 	clearTimeout(timer)
 	phaseCountdown.hidden = true
-	animation?.cancel()
-	animation = undefined
+	phaseAnimations.forEach(animation => animation.cancel())
+	phaseAnimations = []
 	cueId += 1
 	releaseWakeLock()
 	reflection = {
