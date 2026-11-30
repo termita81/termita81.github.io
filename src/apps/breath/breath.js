@@ -226,11 +226,14 @@ function makeChoice(item) {
 }
 
 function updateSetup() {
-	$('timed-settings').hidden = !exercise.phases
-	$('exercise-instructions').hidden = !exercise.prepare
-	if (!exercise.phases) {
-		$('pattern').textContent = 'Tap Next to move through each step.'
-		$('duration').textContent = ''
+	const timed = Boolean(exercise.phases)
+	$('timed-settings').setAttribute('aria-hidden', String(!timed))
+	$('self-paced-settings').hidden = timed
+	$('exercise-instructions').setAttribute(
+		'aria-hidden',
+		String(!exercise.prepare)
+	)
+	if (!timed) {
 		return
 	}
 	const count = roundChoices.get(exercise.id) ?? exercise.rounds

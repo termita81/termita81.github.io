@@ -24,45 +24,50 @@
 		<main>
 			<section id="setup" aria-labelledby="setup-title">
 				<form id="session-form" class="setup-grid">
-					<div class="settings">
-						<div class="panel session-settings">
-							<h2>Session settings</h2>
-							<div id="timed-settings" class="timing">
-								<label for="rounds">Rounds<select id="rounds"></select></label>
-								<label for="pace"
-									>Pace
-									<select id="pace">
-										<option value="standard">Standard</option>
-										<option value="faster">Faster</option>
-									</select>
-								</label>
+					<fieldset>
+						<legend>Timed exercises</legend>
+						<div class="choices" id="timed-exercises"></div>
+					</fieldset>
+					<div class="panel session-settings">
+						<h2>Session settings</h2>
+						<div class="session-options">
+							<div id="timed-settings" class="session-timed">
+								<div class="timing">
+									<label for="rounds">Rounds<select id="rounds"></select></label>
+									<label for="pace"
+										>Pace
+										<select id="pace">
+											<option value="standard">Standard</option>
+											<option value="faster">Faster</option>
+										</select>
+									</label>
+								</div>
+								<div class="session-details">
+									<div
+										class="session-estimate"
+										aria-live="polite"
+										aria-atomic="true"
+									>
+										<span id="pattern"></span>
+										<span id="duration"></span>
+									</div>
+									<div id="exercise-instructions" aria-hidden="true">
+										<a
+											href="https://www.weilcenter.arizona.edu/content/CLH00048.html"
+											>4–7–8 instructions from the Weil Center</a
+										>
+									</div>
+								</div>
 							</div>
-							<div
-								class="session-estimate"
-								aria-live="polite"
-								aria-atomic="true"
-							>
-								<span id="pattern"></span>
-								<span id="duration"></span>
-							</div>
-							<div id="exercise-instructions" hidden>
-								<a
-									href="https://www.weilcenter.arizona.edu/content/CLH00048.html"
-									>4–7–8 instructions from the Weil Center</a
-								>
-							</div>
+							<p id="self-paced-settings" aria-live="polite" hidden>
+								Tap Next to move through each step.
+							</p>
 						</div>
 					</div>
-					<div class="exercise-list">
-						<fieldset>
-							<legend>Timed exercises</legend>
-							<div class="choices" id="timed-exercises"></div>
-						</fieldset>
-						<fieldset>
-							<legend>Self-paced exercises</legend>
-							<div class="choices" id="guided-exercises"></div>
-						</fieldset>
-					</div>
+					<fieldset>
+						<legend>Self-paced exercises</legend>
+						<div class="choices" id="guided-exercises"></div>
+					</fieldset>
 					<div class="start-bar">
 						<button class="primary start" type="submit">Start</button>
 					</div>

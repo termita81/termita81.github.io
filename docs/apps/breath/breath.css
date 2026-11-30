@@ -126,8 +126,6 @@ legend {
 }
 
 .setup-grid,
-.exercise-list,
-.settings,
 .choices,
 .cue-settings,
 .entries {
@@ -135,12 +133,8 @@ legend {
 	gap: 0.65rem;
 }
 
-.exercise-list,
-.settings {
+.setup-grid {
 	gap: 0.9rem;
-}
-.settings {
-	align-content: start;
 }
 .choices,
 .cue-settings {
@@ -199,11 +193,34 @@ legend {
 	padding: 0.95rem;
 }
 
+.session-options {
+	display: grid;
+	margin-top: 0.65rem;
+}
+
+.session-options > * {
+	grid-area: 1 / 1;
+}
+
+.session-timed {
+	display: grid;
+	align-items: start;
+	gap: 0.65rem 1.6rem;
+}
+
+.session-details {
+	container-type: inline-size;
+}
+
+.session-timed[aria-hidden='true'],
+#exercise-instructions[aria-hidden='true'] {
+	visibility: hidden;
+}
+
 .timing {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0.8rem;
-	margin-top: 0.65rem;
 }
 
 .timing label {
@@ -234,7 +251,7 @@ select {
 }
 
 .session-estimate {
-	margin-top: 0.65rem;
+	min-block-size: 4lh;
 	line-height: 1.45;
 }
 .session-estimate span {
@@ -251,7 +268,21 @@ select {
 }
 #exercise-instructions {
 	margin-top: 0.45rem;
+	overflow-wrap: anywhere;
 }
+
+@container (max-width: 9rem) {
+	.session-estimate {
+		min-block-size: 6lh;
+	}
+}
+
+@container (min-width: 17rem) {
+	.session-estimate {
+		min-block-size: 2lh;
+	}
+}
+
 summary {
 	font-weight: 650;
 }
@@ -563,20 +594,8 @@ main:has(> .practice:not([hidden])) {
 	main {
 		padding-inline: 2rem;
 	}
-	.setup-grid {
-		grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.65fr);
-		grid-template-rows: auto 1fr;
-		column-gap: 1.6rem;
-	}
-	.exercise-list {
-		grid-area: 1 / 1 / span 2;
-	}
-	.settings {
-		grid-area: 1 / 2;
-		padding-top: 1.75rem;
-	}
-	.start-bar {
-		grid-area: 2 / 2;
+	.session-timed {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	}
 }
 
