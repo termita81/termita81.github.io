@@ -27,11 +27,11 @@ const scales = {
 	rest: [0.78, 0.78]
 }
 const tones = {
-	inhale: 440,
-	exhale: 330,
-	'hold-full': 392,
-	'hold-empty': 349,
-	rest: 392
+	inhale: [330, 440],
+	exhale: [440, 330],
+	'hold-full': [440],
+	'hold-empty': [330],
+	rest: [392]
 }
 
 const rounds = $('rounds')
@@ -128,8 +128,12 @@ async function playTone(kind, isCurrent) {
 		const now = audioContext.currentTime
 		const tone = audioContext.createOscillator()
 		const gain = audioContext.createGain()
+		const [pitch, endPitch] = tones[kind]
 		tone.type = 'sine'
-		tone.frequency.value = tones[kind]
+		tone.frequency.setValueAtTime(pitch, now)
+		if (endPitch) {
+			tone.frequency.exponentialRampToValueAtTime(endPitch, now + 0.18)
+		}
 		gain.gain.setValueAtTime(0, now)
 		gain.gain.linearRampToValueAtTime((cues.volume / 100) * 0.12, now + 0.035)
 		gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
