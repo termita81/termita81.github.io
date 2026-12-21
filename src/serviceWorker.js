@@ -1,6 +1,17 @@
 const APPS_CACHE_NAME = 'apps-cache-v1'
 const APP_CACHE_PREFIX = 'apps-cache-v2-'
 
+const APPS_PAGE_URLS = [
+	'/apps/index.html',
+	'/apps/versions.json',
+	'/scripts/apps.js',
+	'/styles/main.css',
+	'/scripts/theme.js',
+	'/installServiceWorker.js',
+	'/manifest.json',
+	'/icons/icon-192.png'
+]
+
 const APP_METADATA_STORE = 'appMetadata'
 const APP_INDEX_STORE = 'appIndex'
 
@@ -197,7 +208,15 @@ self.addEventListener('message', function (event) {
 	}
 })
 
+async function cacheAppsPage() {
+	const cache = await caches.open(APPS_CACHE_NAME)
+	await cache.addAll(APPS_PAGE_URLS.map(url => new Request(new URL(url, self.location.origin), {
+		cache: 'reload'
+	})))
+}
+
 async function installAndStore(appName, version) {
+	await cacheAppsPage()
 	const appUrl = new URL(`/apps/${appName}/`, self.location.origin)
 	const response = await fetch(new URL('offline.json', appUrl), {
 		cache: 'reload'
@@ -266,8 +285,9 @@ async function uninstallApp(appName) {
 async function getAppResponse(request) {
 	const url = new URL(request.url)
 	if (request.mode === 'navigate' && url.origin === self.location.origin) {
-		const appRoot = url.pathname.match(/^\/apps\/[^/]+\/?$/)
-		if (appRoot) {
+		if (url.pathname === '/apps' || url.pathname === '/apps/') {
+			url.pathname = '/apps/index.html'
+		} else if (/^\/apps\/[^/]+\/?$/.test(url.pathname)) {
 			url.pathname = url.pathname.replace(/\/$/, '') + '/index.html'
 		}
 		url.search = ''
@@ -276,7 +296,7 @@ async function getAppResponse(request) {
 	const cacheNames = await caches.keys()
 	const appCaches = cacheNames.filter(name => name.startsWith(APP_CACHE_PREFIX))
 	for (const cacheName of [...appCaches, APPS_CACHE_NAME]) {
-		const response = await caches.match(url.href, { cacheName })
+		const response = await caches.match(url.href, { cacheName, ignoreSearch: true })
 		if (response) {
 			return response
 		}
